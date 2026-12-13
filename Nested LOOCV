@@ -1,0 +1,59 @@
+rm(list = ls())
+options(warn = 1, stringsAsFactors = FALSE)
+
+# ============================ 1. User settings ==============================
+expr_file <- "expr_batch_corrected.csv"
+trait_file <- "sample_group.csv"
+reference_deg_file <- "limma_DEG.xlsx"
+
+control_label <- "Control"
+case_label <- "PE+FGR"
+expected_n <- 53
+expected_control_n <- 26
+expected_case_n <- 27
+expected_reference_deg_n <- 108
+expected_full_module <- "blue"
+
+# Kept identical to the original analysis
+adj_p_cutoff <- 0.05
+abs_logfc_cutoff <- 1
+variance_keep_proportion <- 0.25
+wgcna_power <- 12
+wgcna_min_module_size <- 50
+wgcna_deep_split <- 4
+wgcna_merge_cut_height <- 0.25
+inner_cv_folds <- 5
+base_seed <- 123
+
+# Full-data check: the DEG set must match exactly; the logFC tolerance only
+# absorbs numerical rounding
+logfc_tolerance <- 1e-4
+
+# Output directory and checkpointing
+out_dir <- "nested_LOOCV_results"
+resume <- TRUE
+wgcna_threads <- 2
+
+# ============================ 2. Environment checks =========================
+required_packages <- c("limma", "WGCNA", "glmnet", "pROC", "ggplot2", "readxl")
+missing_packages <- required_packages[!vapply(required_packages, requireNamespace,
+                                              logical(1), quietly = TRUE)]
+if (length(missing_packages) > 0) {
+  stop(
+    "Missing R packages: ", paste(missing_packages, collapse = ", "),
+    "\nCRAN packages can be installed with: ",
+    "install.packages(c('WGCNA','glmnet','pROC','ggplot2','readxl'))",
+    "\nlimma can be installed with: ",
+    "if (!requireNamespace('BiocManager')) install.packages('BiocManager'); ",
+    "BiocManager::install('limma')"
+  )
+}
+
+for (f in c(expr_file, trait_file, reference_deg_file)) {
+  if (!file.exists(f)) stop("Input file not found: ",
+                            normalizePath(f, mustWork = FALSE))
+}
+
+dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
+fold_dir <- file.path(out_dir, "fold_checkpoints")
+dir.create(fold_dir, showWarnings = FALSE, recursive = TRUE)
